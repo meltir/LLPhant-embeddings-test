@@ -14,5 +14,7 @@ class RagApplication extends Application
 
         $this->addCommand(new EmbeddingGenerateCommand());
         $this->addCommand(new ChatCommand());
+        $this->addCommand(new GenerateShelterEmbeddingsCommand());
+        $this->addCommand(new ShelterChatCommand());
     }
 }

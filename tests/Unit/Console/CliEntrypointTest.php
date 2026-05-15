@@ -59,6 +59,17 @@ class CliEntrypointTest extends TestCase
         $this->assertIsString($content);
         $this->assertStringContainsString("'chat'", $content);
         $this->assertStringContainsString("'regenerate-embeddings'", $content);
+        $this->assertStringContainsString("'chat:shelter'", $content);
+        $this->assertStringContainsString("'regenerate-shelter-embeddings'", $content);
+    }
+
+    public function testCliFileContainsShelterCommandReferences(): void
+    {
+        $cliPath = __DIR__ . '/../../../cli.php';
+        $content = file_get_contents($cliPath);
+        $this->assertIsString($content);
+        $this->assertStringContainsString('ShelterChatCommand', $content);
+        $this->assertStringContainsString('GenerateShelterEmbeddingsCommand', $content);
     }
 
     public function testCliFileExitsWithCode1OnInvalidMode(): void
@@ -74,7 +85,7 @@ class CliEntrypointTest extends TestCase
         $cliPath = __DIR__ . '/../../../cli.php';
         $content = file_get_contents($cliPath);
         $this->assertIsString($content);
-        $this->assertStringContainsString('Symfony\Component\Console\Input\ArrayInput', $content);
+        $this->assertStringContainsString('RagApplication', $content);
     }
 
     public function testCliFileRunsCommandDirectly(): void
@@ -82,6 +93,6 @@ class CliEntrypointTest extends TestCase
         $cliPath = __DIR__ . '/../../../cli.php';
         $content = file_get_contents($cliPath);
         $this->assertIsString($content);
-        $this->assertStringContainsString('$command->run(', $content);
+        $this->assertStringContainsString('$app->run()', $content);
     }
 }

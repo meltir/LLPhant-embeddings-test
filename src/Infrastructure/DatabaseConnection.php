@@ -22,6 +22,7 @@ class DatabaseConnection
 
     public function create(): EntityManager
     {
+        class_exists(VectorType::class);
         Type::addType(VectorType::VECTOR, VectorType::class);
 
         $isDevMode = true;

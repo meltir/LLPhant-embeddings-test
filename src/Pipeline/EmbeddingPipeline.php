@@ -28,7 +28,7 @@ class EmbeddingPipeline
 
     public function run(string $textDir, int $maxLength = 200, string $separator = '.', int $wordOverlap = 10): void
     {
-      $stats = new EmbeddingStats();
+        $stats = new EmbeddingStats();
 
         $documents = $this->documentReader->read($textDir);
         $this->output->writeln("Found <info>" . count($documents) . "</info> document(s).\n");
@@ -41,7 +41,7 @@ class EmbeddingPipeline
         $textDirBasename = basename($textDir);
         foreach ($documents as $i => $doc) {
             $title = $this->extractTitle($doc);
-            $filePaths[$i] = $textDirBasename . '/' . ($doc->sourceName ?? $title);
+            $filePaths[$i] = $textDirBasename . '/' . ($doc->sourceName !== '' ? $doc->sourceName : $title);
             $doc = $this->documentPreprocessor->preprocess($doc, $title);
             $splitDocs = $this->documentChunker->chunk($doc, $maxLength, $separator, $wordOverlap);
             $totalChunks += count($splitDocs);
