@@ -7,7 +7,9 @@ namespace App\Console;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use App\Chat\ShelterChatSession;
 use App\Chat\ShelterRagPipeline;
@@ -20,6 +22,7 @@ use App\EmbeddingGenerator\GenericEmbeddingGenerator;
 use App\Infrastructure\DatabaseConnection;
 use App\Infrastructure\LlmChatClient;
 use App\Logger\ConsoleLogger;
+use LLPhant\Query\SemanticSearch\ChatSession;
 
 #[AsCommand(
     name: 'app:chat:shelter',
@@ -27,12 +30,15 @@ use App\Logger\ConsoleLogger;
 )]
 class ShelterChatCommand extends Command
 {
+    private const HISTORY_FILE = '.shelter_history.json';
+
     private function getRequiredEnv(string $key): string
     {
         $value = getenv($key);
         if ($value === false || $value === '') {
             throw new \RuntimeException("Environment variable '{$key}' is not set.");
         }
+
         return $value;
     }
 
@@ -41,9 +47,20 @@ class ShelterChatCommand extends Command
         parent::__construct();
     }
 
+    protected function configure(): void
+    {
+        $this
+            ->addOption('history-file', null, InputOption::VALUE_OPTIONAL, 'Path to persist conversation history between runs', self::HISTORY_FILE)
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show rewritten question and search queries without generating answer')
+            ->addArgument('message', InputArgument::OPTIONAL, 'Single message to process (non-interactive mode)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $chatModel = $this->getRequiredEnv('CHAT_MODEL');
+        $historyFile = $input->getOption('history-file');
+        $dryRun = $input->getOption('dry-run');
+        $message = $input->getArgument('message');
 
         $connection = new DatabaseConnection();
         $entityManager = $connection->create();
@@ -65,10 +82,12 @@ class ShelterChatCommand extends Command
             \App\Entity\HousingChunk::class
         );
 
+        $qaSession = new ChatSession();
         $shelterQA = new ShelterQuestionAnswering(
             $vectorStore,
             $embeddingGenerator,
-            $llmChat
+            $llmChat,
+            session: $qaSession
         );
 
         $shelterShorteningPrompt = "You are a search query refiner. Given a user's question about housing and shelter "
@@ -77,7 +96,9 @@ class ShelterChatCommand extends Command
             . "the same length as the original question. Remove unnecessary words and do NOT "
             . "include 'shelter' or 'housing' in the query, as all documents are from the Shelter "
             . "housing advice collection. Keep only key entities, actions, and topic-specific "
-            . "details. Output ONLY the refined query, nothing else.";
+            . "details. If the input contains context from a previous conversation, preserve "
+            . "key entities (like 'landlord', 'tenant', 'eviction') from that context. "
+            . "Output ONLY the refined query, nothing else.";
 
         $shortener = new ShorteningQueryTransformer($llmChat, $shelterShorteningPrompt);
         $multiQuery = new DomainMultiQueryTransformer($llmChat, 3);
@@ -92,7 +113,7 @@ class ShelterChatCommand extends Command
         );
 
         $logger = ConsoleLogger::create($output);
-        $session = new ShelterChatSession($ragPipeline, $output, $logger);
+        $session = new ShelterChatSession($ragPipeline, $output, $logger, $historyFile, $dryRun, $message);
         $session->run();
 
         return Command::SUCCESS;

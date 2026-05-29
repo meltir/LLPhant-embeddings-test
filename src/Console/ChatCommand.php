@@ -7,7 +7,9 @@ namespace App\Console;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use App\Chat\HolmesChatSession;
 use App\Chat\RagPipeline;
@@ -20,6 +22,7 @@ use App\EmbeddingGenerator\GenericEmbeddingGenerator;
 use App\Infrastructure\DatabaseConnection;
 use App\Infrastructure\LlmChatClient;
 use App\Logger\ConsoleLogger;
+use LLPhant\Query\SemanticSearch\ChatSession;
 
 #[AsCommand(
     name: 'app:chat',
@@ -27,12 +30,15 @@ use App\Logger\ConsoleLogger;
 )]
 class ChatCommand extends Command
 {
+    private const HISTORY_FILE = '.holmes_history.json';
+
     private function getRequiredEnv(string $key): string
     {
         $value = getenv($key);
         if ($value === false || $value === '') {
             throw new \RuntimeException("Environment variable '{$key}' is not set.");
         }
+
         return $value;
     }
 
@@ -41,9 +47,20 @@ class ChatCommand extends Command
         parent::__construct();
     }
 
+    protected function configure(): void
+    {
+        $this
+            ->addOption('history-file', null, InputOption::VALUE_OPTIONAL, 'Path to persist conversation history between runs', self::HISTORY_FILE)
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show rewritten question and search queries without generating answer')
+            ->addArgument('message', InputArgument::OPTIONAL, 'Single message to process (non-interactive mode)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $chatModel = $this->getRequiredEnv('CHAT_MODEL');
+        $historyFile = $input->getOption('history-file');
+        $dryRun = $input->getOption('dry-run');
+        $message = $input->getArgument('message');
 
         $connection = new DatabaseConnection();
         $entityManager = $connection->create();
@@ -68,7 +85,8 @@ class ChatCommand extends Command
         $holmesQA = new HolmesQuestionAnswering(
             $vectorStore,
             $embeddingGenerator,
-            $llmChat
+            $llmChat,
+            session: new ChatSession()
         );
 
         $holmesShorteningPrompt = "You are a search query refiner. Given a user's question about the Sherlock Holmes stories, "
@@ -76,7 +94,9 @@ class ChatCommand extends Command
             . "keywords and concepts. The query should be SHORTER or the same length as the original question. "
             . "Remove unnecessary words and do NOT include 'Sherlock Holmes' or 'Holmes' in the query, "
             . "as all documents are from the Sherlock Holmes collection. Keep only key entities, actions, and "
-            . "story-specific details. Output ONLY the refined query, nothing else.";
+            . "story-specific details. If the input contains context from a previous conversation, preserve "
+            . "key entities (like character names, story titles) from that context. "
+            . "Output ONLY the refined query, nothing else.";
 
         $shortener = new ShorteningQueryTransformer($llmChat, $holmesShorteningPrompt);
         $multiQuery = new DomainMultiQueryTransformer($llmChat, 3);
@@ -88,7 +108,7 @@ class ChatCommand extends Command
         );
 
         $logger = ConsoleLogger::create($output);
-        $session = new HolmesChatSession($ragPipeline, $output, $logger);
+        $session = new HolmesChatSession($ragPipeline, $output, $logger, $historyFile, $dryRun, $message);
         $session->run();
 
         return Command::SUCCESS;
