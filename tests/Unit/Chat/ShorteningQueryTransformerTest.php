@@ -21,7 +21,7 @@ class ShorteningQueryTransformerTest extends TestCase
 
         $result = $transformer->transformQuery('A very long question about something');
 
-        $this->assertIsArray($result);
+        // Type already known from transformQuery return type
         $this->assertCount(1, $result);
         $this->assertEquals('shortened query', $result[0]);
     }

@@ -33,7 +33,8 @@ class ShelterVectorSearchService implements IVectorSearch
      */
     public function searchByUrl(string $url): array
     {
-        return $this->entityManager
+        /** @var Document[] $result */
+        $result = $this->entityManager
             ->createQueryBuilder()
             ->select('h')
             ->from(HousingChunk::class, 'h')
@@ -42,5 +43,7 @@ class ShelterVectorSearchService implements IVectorSearch
             ->orderBy('h.chunkNumber', 'ASC')
             ->getQuery()
             ->getResult();
+
+        return $result;
     }
 }

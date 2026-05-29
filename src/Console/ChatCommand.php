@@ -50,9 +50,24 @@ class ChatCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('history-file', null, InputOption::VALUE_OPTIONAL, 'Path to persist conversation history between runs', self::HISTORY_FILE)
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show rewritten question and search queries without generating answer')
-            ->addArgument('message', InputArgument::OPTIONAL, 'Single message to process (non-interactive mode)');
+            ->addOption(
+                'history-file',
+                null,
+                InputOption::VALUE_OPTIONAL,
+                'Path to persist conversation history between runs',
+                self::HISTORY_FILE
+            )
+            ->addOption(
+                'dry-run',
+                null,
+                InputOption::VALUE_NONE,
+                'Show rewritten question and search queries without generating answer'
+            )
+            ->addArgument(
+                'message',
+                InputArgument::OPTIONAL,
+                'Single message to process (non-interactive mode)'
+            );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -89,13 +104,15 @@ class ChatCommand extends Command
             session: new ChatSession()
         );
 
-        $holmesShorteningPrompt = "You are a search query refiner. Given a user's question about the Sherlock Holmes stories, "
-            . "condense it into a short, focused search query (max 15 words) that captures the essential "
-            . "keywords and concepts. The query should be SHORTER or the same length as the original question. "
-            . "Remove unnecessary words and do NOT include 'Sherlock Holmes' or 'Holmes' in the query, "
-            . "as all documents are from the Sherlock Holmes collection. Keep only key entities, actions, and "
-            . "story-specific details. If the input contains context from a previous conversation, preserve "
-            . "key entities (like character names, story titles) from that context. "
+        $holmesShorteningPrompt =
+            "You are a search query refiner. Given a user's question about the Sherlock Holmes "
+            . "stories, condense it into a short, focused search query (max 15 words) that "
+            . "captures the essential keywords and concepts. The query should be SHORTER or the "
+            . "same length as the original question. Remove unnecessary words and do NOT include "
+            . "'Sherlock Holmes' or 'Holmes' in the query, as all documents are from the Sherlock "
+            . "Holmes collection. Keep only key entities, actions, and story-specific details. "
+            . "If the input contains context from a previous conversation, preserve key entities "
+            . "(like character names, story titles) from that context. "
             . "Output ONLY the refined query, nothing else.";
 
         $shortener = new ShorteningQueryTransformer($llmChat, $holmesShorteningPrompt);
@@ -108,7 +125,17 @@ class ChatCommand extends Command
         );
 
         $logger = ConsoleLogger::create($output);
-        $session = new HolmesChatSession($ragPipeline, $output, $logger, $historyFile, $dryRun, $message);
+        assert(is_string($historyFile));
+        assert(is_bool($dryRun));
+        assert(is_string($message) || $message === null);
+        $session = new HolmesChatSession(
+            $ragPipeline,
+            $output,
+            $logger,
+            (string) $historyFile,
+            (bool) $dryRun,
+            $message
+        );
         $session->run();
 
         return Command::SUCCESS;

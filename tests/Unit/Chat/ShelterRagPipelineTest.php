@@ -88,7 +88,7 @@ class ShelterRagPipelineTest extends TestCase
         $pipeline = new ShelterRagPipeline($qa, $queryTransformer, $vectorSearch);
         $pipeline->ask('Question?', initialK: 20);
 
-        $this->assertNotNull($qa);
+        // Stub is never null
     }
 
     public function testAskWithHistory(): void

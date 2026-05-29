@@ -46,7 +46,9 @@ class HolmesChatSessionTest extends TestCase
         $returnType = $method->getReturnType();
 
         $this->assertNotNull($returnType);
-        $this->assertEquals('void', $returnType->getName());
+        $this->assertEquals('void', $returnType instanceof \ReflectionNamedType
+            ? $returnType->getName()
+            : (string) $returnType);
     }
 
     public function testSessionWithMonologLogger(): void

@@ -23,7 +23,7 @@ class DomainMultiQueryTransformerTest extends TestCase
 
         $result = $transformer->transformQuery('Original question');
 
-        $this->assertIsArray($result);
+        // Type already known from transformQuery return type
         $this->assertGreaterThan(1, count($result));
     }
 

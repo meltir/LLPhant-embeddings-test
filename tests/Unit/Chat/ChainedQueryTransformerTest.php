@@ -19,7 +19,11 @@ class ChainedQueryTransformerTest extends TestCase
             $this->createChatResponse('Holmes missing pearl'),
         ];
         $multiQueryResponses = [
-            $this->createChatResponse("How does Holmes find the missing pearl?\nWhich story features the missing pearl?\nWhere does Holmes discover the pearl?"),
+            $this->createChatResponse(
+                "How does Holmes find the missing pearl?\n"
+                . "Which story features the missing pearl?\n"
+                . "Where does Holmes discover the pearl?"
+            ),
         ];
         $fake = new ClientFake(array_merge($shorteningResponses, $multiQueryResponses));
         $chatClient = new \App\Infrastructure\LlmChatClient($fake, 'test-model');
@@ -31,7 +35,7 @@ class ChainedQueryTransformerTest extends TestCase
 
         $result = $transformer->transformQuery('What story does Holmes find the missing pearl?');
 
-        $this->assertIsArray($result);
+        // Type already known from transformQuery return type
         $this->assertGreaterThan(1, count($result));
     }
 

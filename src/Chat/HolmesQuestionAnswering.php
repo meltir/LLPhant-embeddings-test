@@ -13,7 +13,12 @@ use LLPhant\Query\SemanticSearch\QuestionAnswering;
 
 class HolmesQuestionAnswering extends QuestionAnswering
 {
-    public string $systemMessageTemplate = "You are a knowledgeable assistant about the Sherlock Holmes stories by Arthur Conan Doyle. Answer the user's question based on the provided text passages from the stories. If the passages contain sufficient information, give a direct answer. If not, say so honestly. Cite which story the information comes from when possible.\n\n{context}.";
+    public string $systemMessageTemplate =
+        "You are a knowledgeable assistant about the Sherlock Holmes stories by Arthur "
+        . "Conan Doyle. Answer the user's question based on the provided text passages "
+        . "from the stories. If the passages contain sufficient information, give a direct "
+        . "answer. If not, say so honestly. Cite which story the information comes from "
+        . "when possible.\n\n{context}.";
 
     private ChatSessionInterface $session;
 
@@ -102,11 +107,12 @@ class HolmesQuestionAnswering extends QuestionAnswering
 
         foreach ($pronounMap as $pattern => $replacement) {
             if (preg_match($pattern, $question)) {
-                $question = preg_replace($pattern, $primaryEntity, $question, 1);
+                $result = preg_replace($pattern, $primaryEntity, $question, 1);
+                $question = $result !== null ? $result : $question;
             }
         }
 
-        return $question;
+        return (string) $question;
     }
 
     /**

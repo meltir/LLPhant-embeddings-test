@@ -13,7 +13,12 @@ use LLPhant\Query\SemanticSearch\QuestionAnswering;
 
 class ShelterQuestionAnswering extends QuestionAnswering
 {
-    public string $systemMessageTemplate = "You are a knowledgeable assistant about housing and shelter advice in the UK. Answer the user's question based on the provided text passages from Shelter's housing advice content. If the passages contain sufficient information, give a direct and helpful answer. If not, say so honestly. Cite the source title and URL when possible.\n\n{context}.";
+    public string $systemMessageTemplate =
+        "You are a knowledgeable assistant about housing and shelter advice in the UK. "
+        . "Answer the user's question based on the provided text passages from Shelter's "
+        . "housing advice content. If the passages contain sufficient information, give a "
+        . "direct and helpful answer. If not, say so honestly. Cite the source title and "
+        . "URL when possible.\n\n{context}.";
 
     private ChatSessionInterface $session;
 
@@ -102,11 +107,12 @@ class ShelterQuestionAnswering extends QuestionAnswering
 
         foreach ($pronounMap as $pattern => $replacement) {
             if (preg_match($pattern, $question)) {
-                $question = preg_replace($pattern, $primaryEntity, $question, 1);
+                $result = preg_replace($pattern, $primaryEntity, $question, 1);
+                $question = $result !== null ? $result : $question;
             }
         }
 
-        return $question;
+        return (string) $question;
     }
 
     /**

@@ -119,7 +119,8 @@ class LlmChatTest extends TestCase
 
         $this->expectNotToPerformAssertions();
         $llmChat->addTool(\LLPhant\Chat\FunctionInfo\FunctionBuilder::buildFunctionInfo(new class {
-            public function test(): string {
+            public function test(): string
+            {
                 return 'test';
             }
         }, 'test'));

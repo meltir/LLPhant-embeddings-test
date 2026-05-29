@@ -51,7 +51,7 @@ class RagPipelineTest extends TestCase
         $result = $pipeline->ask('Question?');
 
         $this->assertEquals($expectedQueries, $result['refinedQueries']);
-        $this->assertIsArray($result['refinedQueries']);
+        // Type already known from @return annotation
     }
 
     public function testAskReturnsExpandedFalse(): void
@@ -95,7 +95,7 @@ class RagPipelineTest extends TestCase
         $pipeline = new RagPipeline($qa, $queryTransformer);
         $pipeline->ask('Question?', initialK: 20);
 
-        $this->assertNotNull($qa);
+        // Stub is never null
     }
 
     public function testAskWithHistory(): void

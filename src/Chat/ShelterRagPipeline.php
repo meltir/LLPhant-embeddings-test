@@ -20,8 +20,11 @@ class ShelterRagPipeline
     /**
      * @return array{answer: string, refinedQueries: string[], expanded: bool}
      */
-    public function ask(string $question, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null, int $initialK = 12): array
-    {
+    public function ask(
+        string $question,
+        ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null,
+        int $initialK = 12
+    ): array {
         $answer = $this->qa->answerQuestion($question, $initialK);
         $refinedQueries = $this->queryTransformer->transformQuery($question);
 

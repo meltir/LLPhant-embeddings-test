@@ -9,7 +9,6 @@ use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use LLPhant\Chat\Message;
 use Psr\Http\Message\StreamInterface;
 use App\Infrastructure\LlmChatClient;
-
 use RuntimeException;
 
 final class LlmChat implements ChatInterface
@@ -37,7 +36,7 @@ final class LlmChat implements ChatInterface
         return $this->chatClient->chat([Message::user($prompt)]);
     }
 
-    public function generateTextOrReturnFunctionCalled(string $prompt): string|array
+    public function generateTextOrReturnFunctionCalled(string $prompt): string
     {
         return $this->generateText($prompt);
     }
@@ -52,7 +51,7 @@ final class LlmChat implements ChatInterface
         return $this->chatClient->chat($messages);
     }
 
-    public function generateChatOrReturnFunctionCalled(array $messages): string|array
+    public function generateChatOrReturnFunctionCalled(array $messages): string
     {
         return $this->chatClient->chat($messages);
     }

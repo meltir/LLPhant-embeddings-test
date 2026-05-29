@@ -155,7 +155,8 @@ class GenerateShelterEmbeddingsCommand extends Command
     ): void {
         $connection = $entityManager->getConnection();
         $existingTables = $connection->fetchFirstColumn(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'housing_chunks'"
+            "SELECT table_name FROM information_schema.tables "
+            . "WHERE table_schema = 'public' AND table_name = 'housing_chunks'"
         );
 
         if (!empty($existingTables)) {

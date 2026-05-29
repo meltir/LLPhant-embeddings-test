@@ -10,6 +10,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class ShelterChatSession
 {
+    // @phpstan-ignore classConstant.unused
     private const MAX_HISTORY_MESSAGES = 10;
 
     public function __construct(
