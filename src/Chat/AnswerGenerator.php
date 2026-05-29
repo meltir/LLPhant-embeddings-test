@@ -15,7 +15,7 @@ class AnswerGenerator implements IAnswerGenerator
     ) {
     }
 
-    public function generate(string $question, string $context): string
+    public function generate(string $question, string $context, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null): string
     {
         $messages = [
             Message::system(

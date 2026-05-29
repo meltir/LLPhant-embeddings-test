@@ -15,8 +15,15 @@ class ShelterAnswerGenerator implements IAnswerGenerator
     ) {
     }
 
-    public function generate(string $question, string $context): string
+    public function generate(string $question, string $context, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null): string
     {
+        $userMessage = "Question: {$question}\n\nRelevant passages:\n{$context}";
+
+        if ($history !== null && $history->getHistoryAsString() !== '') {
+            $transcript = $history->getHistoryAsString();
+            $userMessage = "Previous conversation:\n{$transcript}\n\nQuestion: {$question}\n\nRelevant passages:\n{$context}";
+        }
+
         $messages = [
             Message::system(
                 "You are a knowledgeable assistant about housing and shelter advice in the UK. "
@@ -25,7 +32,7 @@ class ShelterAnswerGenerator implements IAnswerGenerator
                 . "direct and helpful answer. If not, say so honestly. Cite the source title and URL "
                 . "when possible."
             ),
-            Message::user("Question: {$question}\n\nRelevant passages:\n{$context}"),
+            Message::user($userMessage),
         ];
 
         return $this->chatClient->chat($messages);

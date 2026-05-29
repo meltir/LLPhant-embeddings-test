@@ -15,7 +15,7 @@ class QueryRefiner implements IQueryRefiner
     ) {
     }
 
-    public function refine(string $question): string
+    public function refine(string $question, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null): string
     {
         $messages = [
             Message::system(

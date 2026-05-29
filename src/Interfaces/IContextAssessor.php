@@ -9,5 +9,5 @@ interface IContextAssessor
     /**
      * @return 'ENOUGH'|'NOT_ENOUGH'
      */
-    public function assess(string $question, string $context): string;
+    public function assess(string $question, string $context, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null): string;
 }

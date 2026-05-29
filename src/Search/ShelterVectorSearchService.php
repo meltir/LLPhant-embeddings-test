@@ -27,4 +27,20 @@ class ShelterVectorSearchService implements IVectorSearch
 
         return $vectorStore->similaritySearch($embedding, $k);
     }
+
+    /**
+     * @return Document[]
+     */
+    public function searchByUrl(string $url): array
+    {
+        return $this->entityManager
+            ->createQueryBuilder()
+            ->select('h')
+            ->from(HousingChunk::class, 'h')
+            ->where('h.url = :url')
+            ->setParameter('url', $url)
+            ->orderBy('h.chunkIndex', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

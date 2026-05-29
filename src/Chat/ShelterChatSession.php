@@ -4,16 +4,36 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
+use LLPhant\Chat\Message;
+use LLPhant\Query\SemanticSearch\ChatSession;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class ShelterChatSession
 {
+    private const MAX_TURNS = 5;
+
     public function __construct(
         private readonly ShelterRagPipeline $ragPipeline,
         private readonly OutputInterface $output,
         private readonly LoggerInterface $logger
     ) {
+    }
+
+    private ChatSession $history;
+
+    private function pruneHistory(): void
+    {
+        $reflection = new \ReflectionClass($this->history);
+        $property = $reflection->getProperty('messages');
+        $property->setAccessible(true);
+        $messages = $property->getValue($this->history);
+
+        while (count($messages) > self::MAX_TURNS * 2) {
+            array_shift($messages);
+        }
+
+        $property->setValue($this->history, $messages);
     }
 
     public function run(): void
@@ -23,6 +43,8 @@ class ShelterChatSession
             'Type your question about housing advice, or <comment>quit</comment> to exit.',
             '',
         ]);
+
+        $this->history = new ChatSession();
 
         while (true) {
             $this->output->write('<question>> </question>');
@@ -34,7 +56,7 @@ class ShelterChatSession
                 break;
             }
 
-            $result = $this->ragPipeline->ask($input);
+            $result = $this->ragPipeline->ask($input, $this->history);
 
             $this->output->writeln(['', '<info>Refining query...</info>']);
             $this->output->writeln('  Refined to: <comment>"' . $result['refinedQuery'] . '"</comment>');
@@ -42,7 +64,7 @@ class ShelterChatSession
             $this->logger->debug('Query refined', ['original' => $input, 'refined' => $result['refinedQuery']]);
 
             $k = $result['expanded'] ? 12 : 4;
-            $this->output->writeln("  Searching vector store (k={$k})...");
+            $this->output->writeln("  Searching vector store (k={$k}, expanding to full articles)...");
             $this->logger->debug('Vector search performed', ['k' => $k, 'expanded' => $result['expanded']]);
 
             if ($result['expanded']) {
@@ -58,6 +80,11 @@ class ShelterChatSession
                 'question' => $input,
                 'answer_length' => strlen($result['answer']),
             ]);
+
+            $this->history->addMessage(Message::user($input));
+            $this->history->addMessage(Message::assistant($result['answer']));
+
+            $this->pruneHistory();
         }
     }
 }

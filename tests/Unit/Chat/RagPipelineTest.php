@@ -461,7 +461,7 @@ class RagPipelineTest extends TestCase
             $answerGenerator,
             $this->createFakeGenerator()
         );
-        $pipeline->ask('Question?', 8);
+        $pipeline->ask('Question?', initialK: 8);
     }
 
     public function testAskReturnsRefinedQuery(): void

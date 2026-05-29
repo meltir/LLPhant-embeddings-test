@@ -15,8 +15,15 @@ class ShelterQueryRefiner implements IQueryRefiner
     ) {
     }
 
-    public function refine(string $question): string
+    public function refine(string $question, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null): string
     {
+        $userMessage = "Original question: {$question}";
+
+        if ($history !== null && $history->getHistoryAsString() !== '') {
+            $transcript = $history->getHistoryAsString();
+            $userMessage = "Previous conversation:\n{$transcript}\n\nOriginal question: {$question}";
+        }
+
         $messages = [
             Message::system(
                 "You are a search query refiner. Given a user's question about housing and shelter "
@@ -27,7 +34,7 @@ class ShelterQueryRefiner implements IQueryRefiner
                 . "housing advice collection. Keep only key entities, actions, and topic-specific "
                 . "details. Output ONLY the refined query, nothing else."
             ),
-            Message::user("Original question: {$question}"),
+            Message::user($userMessage),
         ];
 
         $result = $this->chatClient->chat($messages);

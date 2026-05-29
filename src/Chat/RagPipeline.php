@@ -24,23 +24,23 @@ class RagPipeline
     /**
      * @return array{answer: string, refinedQuery: string, expanded: bool, context: string}
      */
-    public function ask(string $question, int $initialK = 4, int $expandedK = 12): array
+    public function ask(string $question, ?\LLPhant\Query\SemanticSearch\ChatSessionInterface $history = null, int $initialK = 4, int $expandedK = 12): array
     {
-        $refinedQuery = $this->queryRefiner->refine($question);
+        $refinedQuery = $this->queryRefiner->refine($question, $history);
 
         $context = $this->buildContext(
             $this->vectorSearch->search($this->extractEmbedding($refinedQuery), $initialK)
         );
 
         $expanded = false;
-        if ($this->contextAssessor->assess($question, $context) === 'NOT_ENOUGH') {
+        if ($this->contextAssessor->assess($question, $context, $history) === 'NOT_ENOUGH') {
             $expanded = true;
             $context = $this->buildContext(
                 $this->vectorSearch->search($this->extractEmbedding($refinedQuery), $expandedK)
             );
         }
 
-        $answer = $this->answerGenerator->generate($question, $context);
+        $answer = $this->answerGenerator->generate($question, $context, $history);
 
         return [
             'answer' => $answer,

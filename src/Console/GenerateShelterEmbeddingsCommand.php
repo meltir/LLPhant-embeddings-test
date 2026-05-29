@@ -87,6 +87,9 @@ class GenerateShelterEmbeddingsCommand extends Command
             $output->writeln('<info>Resetting database: detecting embedding dimensions...</info>');
             $embeddingLength = $this->detectEmbeddingLength($output);
             $this->resetHousingChunksTable($entityManager, $embeddingLength, $output);
+        } else {
+            $output->writeln('<info>Ensuring housing_chunks table exists...</info>');
+            $this->ensureHousingChunksTableExists($entityManager, $output);
         }
 
         $vectorStore = new DoctrineVectorStore($entityManager, \App\Entity\HousingChunk::class);
@@ -144,6 +147,25 @@ class GenerateShelterEmbeddingsCommand extends Command
             $entityManager->getConnection()->executeQuery($sql);
         }
         $output->writeln("<info>Created housing_chunks table with vector({$embeddingLength})</info>");
+    }
+
+    private function ensureHousingChunksTableExists(
+        \Doctrine\ORM\EntityManagerInterface $entityManager,
+        OutputInterface $output
+    ): void {
+        $connection = $entityManager->getConnection();
+        $existingTables = $connection->fetchFirstColumn(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'housing_chunks'"
+        );
+
+        if (!empty($existingTables)) {
+            $output->writeln('<info>housing_chunks table already exists</info>');
+            return;
+        }
+
+        $output->writeln('<info>Creating housing_chunks table...</info>');
+        $embeddingLength = $this->detectEmbeddingLength($output);
+        $this->resetHousingChunksTable($entityManager, $embeddingLength, $output);
     }
 
     /**
