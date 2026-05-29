@@ -9,12 +9,14 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use App\Chat\ChatSession;
+use App\Chat\HolmesChatSession;
 use App\Chat\RagPipeline;
-use App\Chat\QueryRefiner;
-use App\Chat\ContextAssessor;
-use App\Chat\AnswerGenerator;
-use App\Search\VectorSearchService;
+use App\Chat\HolmesQuestionAnswering;
+use App\Chat\LlmChat;
+use App\Chat\ChainedQueryTransformer;
+use App\Chat\ShorteningQueryTransformer;
+use App\Chat\DomainMultiQueryTransformer;
+use App\EmbeddingGenerator\GenericEmbeddingGenerator;
 use App\Infrastructure\DatabaseConnection;
 use App\Infrastructure\LlmChatClient;
 use App\Logger\ConsoleLogger;
@@ -54,21 +56,39 @@ class ChatCommand extends Command
             $chatModel
         );
 
-        $queryRefiner = new QueryRefiner($chatClient);
-        $contextAssessor = new ContextAssessor($chatClient);
-        $answerGenerator = new AnswerGenerator($chatClient);
+        $llmChat = new LlmChat($chatClient);
 
-        $vectorSearch = new VectorSearchService($entityManager, \App\Entity\Chunk::class);
+        $embeddingGenerator = new GenericEmbeddingGenerator();
+
+        $vectorStore = new \LLPhant\Embeddings\VectorStores\Doctrine\DoctrineVectorStore(
+            $entityManager,
+            \App\Entity\Chunk::class
+        );
+
+        $holmesQA = new HolmesQuestionAnswering(
+            $vectorStore,
+            $embeddingGenerator,
+            $llmChat
+        );
+
+        $holmesShorteningPrompt = "You are a search query refiner. Given a user's question about the Sherlock Holmes stories, "
+            . "condense it into a short, focused search query (max 15 words) that captures the essential "
+            . "keywords and concepts. The query should be SHORTER or the same length as the original question. "
+            . "Remove unnecessary words and do NOT include 'Sherlock Holmes' or 'Holmes' in the query, "
+            . "as all documents are from the Sherlock Holmes collection. Keep only key entities, actions, and "
+            . "story-specific details. Output ONLY the refined query, nothing else.";
+
+        $shortener = new ShorteningQueryTransformer($llmChat, $holmesShorteningPrompt);
+        $multiQuery = new DomainMultiQueryTransformer($llmChat, 3);
+        $queryTransformer = new ChainedQueryTransformer($shortener, $multiQuery);
 
         $ragPipeline = new RagPipeline(
-            $vectorSearch,
-            $queryRefiner,
-            $contextAssessor,
-            $answerGenerator
+            $holmesQA,
+            $queryTransformer,
         );
 
         $logger = ConsoleLogger::create($output);
-        $session = new ChatSession($ragPipeline, $output, $logger);
+        $session = new HolmesChatSession($ragPipeline, $output, $logger);
         $session->run();
 
         return Command::SUCCESS;

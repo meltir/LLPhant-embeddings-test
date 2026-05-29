@@ -11,10 +11,12 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use App\Chat\ShelterChatSession;
 use App\Chat\ShelterRagPipeline;
-use App\Chat\ShelterQueryRefiner;
-use App\Chat\ContextAssessor;
-use App\Chat\ShelterAnswerGenerator;
-use App\Search\ShelterVectorSearchService;
+use App\Chat\ShelterQuestionAnswering;
+use App\Chat\LlmChat;
+use App\Chat\ChainedQueryTransformer;
+use App\Chat\ShorteningQueryTransformer;
+use App\Chat\DomainMultiQueryTransformer;
+use App\EmbeddingGenerator\GenericEmbeddingGenerator;
 use App\Infrastructure\DatabaseConnection;
 use App\Infrastructure\LlmChatClient;
 use App\Logger\ConsoleLogger;
@@ -54,17 +56,39 @@ class ShelterChatCommand extends Command
             $chatModel
         );
 
-        $queryRefiner = new ShelterQueryRefiner($chatClient);
-        $contextAssessor = new ContextAssessor($chatClient);
-        $answerGenerator = new ShelterAnswerGenerator($chatClient);
+        $llmChat = new LlmChat($chatClient);
 
-        $vectorSearch = new ShelterVectorSearchService($entityManager);
+        $embeddingGenerator = new GenericEmbeddingGenerator();
+
+        $vectorStore = new \LLPhant\Embeddings\VectorStores\Doctrine\DoctrineVectorStore(
+            $entityManager,
+            \App\Entity\HousingChunk::class
+        );
+
+        $shelterQA = new ShelterQuestionAnswering(
+            $vectorStore,
+            $embeddingGenerator,
+            $llmChat
+        );
+
+        $shelterShorteningPrompt = "You are a search query refiner. Given a user's question about housing and shelter "
+            . "advice in the UK, condense it into a short, focused search query (max 15 words) "
+            . "that captures the essential keywords and concepts. The query should be SHORTER or "
+            . "the same length as the original question. Remove unnecessary words and do NOT "
+            . "include 'shelter' or 'housing' in the query, as all documents are from the Shelter "
+            . "housing advice collection. Keep only key entities, actions, and topic-specific "
+            . "details. Output ONLY the refined query, nothing else.";
+
+        $shortener = new ShorteningQueryTransformer($llmChat, $shelterShorteningPrompt);
+        $multiQuery = new DomainMultiQueryTransformer($llmChat, 3);
+        $queryTransformer = new ChainedQueryTransformer($shortener, $multiQuery);
+
+        $vectorSearch = new \App\Search\ShelterVectorSearchService($entityManager);
 
         $ragPipeline = new ShelterRagPipeline(
-            $vectorSearch,
-            $queryRefiner,
-            $contextAssessor,
-            $answerGenerator
+            $shelterQA,
+            $queryTransformer,
+            $vectorSearch
         );
 
         $logger = ConsoleLogger::create($output);

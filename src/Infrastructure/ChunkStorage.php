@@ -17,16 +17,16 @@ class ChunkStorage
     ) {
     }
 
-    public function exists(string $sourceName, int $chunkIndex, string $content): bool
+    public function exists(string $sourceName, int $chunkNumber, string $content): bool
     {
         $existing = $this->entityManager->createQueryBuilder()
             ->select('c')
             ->from(Chunk::class, 'c')
             ->where('c.sourceName = :sourceName')
-            ->andWhere('c.chunkIndex = :chunkIndex')
+            ->andWhere('c.chunkNumber = :chunkNumber')
             ->andWhere('c.content = :content')
             ->setParameter('sourceName', $sourceName)
-            ->setParameter('chunkIndex', $chunkIndex)
+            ->setParameter('chunkNumber', $chunkNumber)
             ->setParameter('content', $content)
             ->setMaxResults(1)
             ->getQuery()
@@ -35,14 +35,14 @@ class ChunkStorage
         return $existing !== null;
     }
 
-    public function persist(Document $document, string $sourceName, int $chunkIndex): void
+    public function persist(Document $document, string $sourceName, int $chunkNumber): void
     {
         $chunk = new Chunk();
         $chunk->content = $document->content;
         $chunk->embedding = $document->embedding;
         $chunk->sourceName = $sourceName;
         $chunk->sourceType = 'file';
-        $chunk->chunkIndex = $chunkIndex;
+        $chunk->chunkNumber = $chunkNumber;
 
         $this->vectorStore->addDocument($chunk);
     }

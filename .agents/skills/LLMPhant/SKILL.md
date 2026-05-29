@@ -204,6 +204,8 @@ $results = $vectorStore->similaritySearch($queryEmbedding, k: 4);
 
 ## 4. RAG / Question Answering
 
+### Basic RAG Pipeline
+
 ```php
 use LLPhant\Query\SemanticSearch\QuestionAnswering;
 use LLPhant\Embeddings\EmbeddingGenerator\LmStudio\LmStudioEmbeddingGenerator;
@@ -234,24 +236,90 @@ $qa->answerQuestion('Who was the first Roman Emperor?');
 $qa->answerQuestion('And the third?');  // Context preserved
 ```
 
-### Reranking
-
-```php
-use LLPhant\Query\SemanticSearch\LLMReranker;
-
-$reranker = new LLMReranker($chat, nrOfOutputDocuments: 3);
-$qa = new QuestionAnswering(
-    $vectorStore,
-    $generator,
-    $chat,
-    retrievedDocumentsTransformer: $reranker
-);
-```
-
 ### Custom System Message
 
 ```php
 $qa->systemMessageTemplate = 'You are a helpful assistant. Answer conversationally.\n\n{context}.';
+```
+
+### Subclassing QuestionAnswering for Domain-Specific Prompts
+
+```php
+use LLPhant\Query\SemanticSearch\QuestionAnswering;
+use LLPhant\Chat\ChatInterface;
+use LLPhant\Embeddings\EmbeddingGenerator\EmbeddingGeneratorInterface;
+use LLPhant\Embeddings\VectorStores\VectorStoreBase;
+
+class DomainQuestionAnswering extends QuestionAnswering
+{
+    public string $systemMessageTemplate = 'You are a domain expert. Answer based on context.\n\n{context}.';
+
+    public function __construct(
+        VectorStoreBase $vectorStore,
+        EmbeddingGeneratorInterface $embeddingGenerator,
+        ChatInterface $chat,
+    ) {
+        parent::__construct($vectorStore, $embeddingGenerator, $chat);
+    }
+}
+```
+
+### Query Transformers
+
+Transform queries before embedding/search to improve retrieval:
+
+```php
+use LLPhant\Query\SemanticSearch\QueryTransformer;
+use LLPhant\Query\SemanticSearch\IdentityTransformer;
+use LLPhant\Query\SemanticSearch\MultiQuery;
+
+// Identity (default): passes query through unchanged
+$qa = new QuestionAnswering($store, $gen, $chat, new IdentityTransformer());
+
+// MultiQuery: generates alternative phrasings for wider recall
+$multiQuery = new MultiQuery($chat, nrOfDifferentQueries: 3);
+$qa = new QuestionAnswering($store, $gen, $chat, $multiQuery);
+```
+
+Implement `QueryTransformer` for custom logic:
+
+```php
+class MyQueryTransformer implements QueryTransformer
+{
+    public function transformQuery(string $query): array
+    {
+        // Return one or more transformed queries
+        return [$query];  // single query
+        // or ['query1', 'query2', 'query3']  // multiple queries
+    }
+}
+```
+
+### Retrieved Document Transformers
+
+Post-process retrieved documents (reranking, sibling fetching, etc.):
+
+```php
+use LLPhant\Query\SemanticSearch\RetrievedDocumentsTransformer;
+use LLPhant\Query\SemanticSearch\LLMReranker;
+use LLPhant\Query\SemanticSearch\SiblingsDocumentTransformer;
+
+// Rerank by relevance
+$reranker = new LLMReranker($chat, nrOfOutputDocuments: 3);
+$qa = new QuestionAnswering($store, $gen, $chat, retrievedDocumentsTransformer: $reranker);
+
+// Fetch neighboring chunks for context
+$siblings = new SiblingsDocumentTransformer();
+$qa = new QuestionAnswering($store, $gen, $chat, retrievedDocumentsTransformer: $siblings);
+```
+
+### Composable Document Transformers
+
+```php
+use LLPhant\Query\SemanticSearch\PipeDocumentsTransformer;
+
+$pipe = new PipeDocumentsTransformer($reranker, $siblings);
+$qa = new QuestionAnswering($store, $gen, $chat, retrievedDocumentsTransformer: $pipe);
 ```
 
 ## 5. Evaluation & Guardrails
@@ -360,6 +428,14 @@ LLPhant\Embeddings\VectorStores\Redis\RedisVectorStore
 LLPhant\Query\SemanticSearch\QuestionAnswering
 LLPhant\Query\SemanticSearch\ChatSession
 LLPhant\Query\SemanticSearch\LLMReranker
+LLPhant\Query\SemanticSearch\QueryTransformer (interface)
+LLPhant\Query\SemanticSearch\IdentityTransformer
+LLPhant\Query\SemanticSearch\MultiQuery
+LLPhant\Query\SemanticSearch\RetrievedDocumentsTransformer (interface)
+LLPhant\Query\SemanticSearch\SiblingsDocumentTransformer
+LLPhant\Query\SemanticSearch\PipeDocumentsTransformer
+LLPhant\Query\SemanticSearch\ChatSessionInterface
+LLPhant\Query\SemanticSearch\NullChatSession
 
 LLPhant\Evaluation\StringComparison\StringComparisonEvaluator
 LLPhant\Evaluation\Criteria\CriteriaEvaluator
@@ -376,3 +452,6 @@ LLPhant\Evaluation\Guardrails\Guardrails
 2. **PostgreSQL:** Must run `CREATE EXTENSION IF NOT EXISTS vector;` before using Doctrine vector store.
 3. **Streaming:** `generateStreamOfText()` returns a `StreamInterface` that must be iterated.
 4. **Timeout:** Set `$config->timeout = 30.0;` on `OpenAIConfig` if requests time out.
+5. **Final classes:** `DoctrineVectorStore` and `OpenAIChat` are declared `final` and cannot be mocked in tests. Use anonymous class extensions or test via integration.
+6. **QuestionAnswering system prompt:** The default template is generic. Always set `$qa->systemMessageTemplate` or subclass `QuestionAnswering` for domain-specific prompts.
+7. **ChatSession vs NullChatSession:** By default `QuestionAnswering` uses `NullChatSession` (no history). Pass `new ChatSession()` to enable conversation memory.

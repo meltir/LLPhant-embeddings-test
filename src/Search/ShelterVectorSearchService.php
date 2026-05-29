@@ -39,7 +39,7 @@ class ShelterVectorSearchService implements IVectorSearch
             ->from(HousingChunk::class, 'h')
             ->where('h.url = :url')
             ->setParameter('url', $url)
-            ->orderBy('h.chunkIndex', 'ASC')
+            ->orderBy('h.chunkNumber', 'ASC')
             ->getQuery()
             ->getResult();
     }

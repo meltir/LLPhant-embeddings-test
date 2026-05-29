@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
+use LLPhant\Chat\Message;
+use LLPhant\Query\SemanticSearch\ChatSession;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-class ChatSession
+class HolmesChatSession
 {
     public function __construct(
         private readonly RagPipeline $ragPipeline,
@@ -24,6 +26,8 @@ class ChatSession
             '',
         ]);
 
+        $history = new ChatSession();
+
         while (true) {
             $this->output->write('<question>> </question>');
             $input = trim(fgets(STDIN) ?: '');
@@ -34,21 +38,15 @@ class ChatSession
                 break;
             }
 
-            $result = $this->ragPipeline->ask($input);
+            $result = $this->ragPipeline->ask($input, $history);
 
-            $this->output->writeln(['', '<info>Refining query...</info>']);
-            $this->output->writeln('  Refined to: <comment>"' . $result['refinedQuery'] . '"</comment>');
-            $this->output->writeln('  Generating embedding...');
-            $this->logger->debug('Query refined', ['original' => $input, 'refined' => $result['refinedQuery']]);
-
-            $k = $result['expanded'] ? 12 : 4;
-            $this->output->writeln("  Searching vector store (k={$k})...");
-            $this->logger->debug('Vector search performed', ['k' => $k, 'expanded' => $result['expanded']]);
-
-            if ($result['expanded']) {
-                $this->output->writeln('  Not enough context, expanding search...');
-                $this->logger->info('Context insufficient, expanding search');
+            $this->output->writeln(['', '<info>Transforming query...</info>']);
+            $this->output->writeln('  Generated ' . count($result['refinedQueries']) . ' query variants:');
+            foreach ($result['refinedQueries'] as $i => $q) {
+                $this->output->writeln('    ' . ($i + 1) . '. <comment>"' . $q . '"</comment>');
             }
+            $this->output->writeln('  Searching vector store (k=12)...');
+            $this->logger->debug('Query transformed', ['original' => $input, 'variants' => $result['refinedQueries']]);
 
             $this->output->writeln('  Generating answer...');
             $this->output->writeln([

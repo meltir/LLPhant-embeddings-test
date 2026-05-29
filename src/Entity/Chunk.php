@@ -20,8 +20,8 @@ class Chunk extends DoctrineEmbeddingEntityBase
     #[ORM\Column(type: 'string', length: 255, name: 'novel_title')]
     public string $sourceName = 'manual';
 
-    #[ORM\Column(type: 'integer', name: 'chunk_index')]
-    public int $chunkIndex;
+    #[ORM\Column(type: 'integer', name: 'chunk_number')]
+    public int $chunkNumber;
 
     // Override vector length from 1536 (base) to 768 (embeddinggemma)
     #[ORM\Column(type: VectorType::VECTOR, length: 768)]

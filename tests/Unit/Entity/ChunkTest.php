@@ -29,7 +29,7 @@ class ChunkTest extends TestCase
     {
         $chunk = new Chunk();
         $reflection = new \ReflectionClass($chunk);
-        $prop = $reflection->getProperty('chunkIndex');
+        $prop = $reflection->getProperty('chunkNumber');
         $this->assertFalse($prop->isInitialized($chunk));
     }
 
@@ -60,16 +60,16 @@ class ChunkTest extends TestCase
     public function testChunkSetsChunkIndex(): void
     {
         $chunk = new Chunk();
-        $chunk->chunkIndex = 5;
+        $chunk->chunkNumber = 5;
 
-        $this->assertEquals(5, $chunk->chunkIndex);
+        $this->assertEquals(5, $chunk->chunkNumber);
     }
 
     public function testChunkChunkIndexInitiallyUnset(): void
     {
         $chunk = new Chunk();
         $reflection = new \ReflectionClass($chunk);
-        $prop = $reflection->getProperty('chunkIndex');
+        $prop = $reflection->getProperty('chunkNumber');
         $this->assertTrue($prop->isInitialized($chunk) === false);
     }
 
@@ -137,16 +137,16 @@ class ChunkTest extends TestCase
     public function testChunkChunkIndexCanBeZero(): void
     {
         $chunk = new Chunk();
-        $chunk->chunkIndex = 0;
+        $chunk->chunkNumber = 0;
 
-        $this->assertEquals(0, $chunk->chunkIndex);
+        $this->assertEquals(0, $chunk->chunkNumber);
     }
 
     public function testChunkChunkIndexCanBeLarge(): void
     {
         $chunk = new Chunk();
-        $chunk->chunkIndex = 999999;
+        $chunk->chunkNumber = 999999;
 
-        $this->assertEquals(999999, $chunk->chunkIndex);
+        $this->assertEquals(999999, $chunk->chunkNumber);
     }
 }

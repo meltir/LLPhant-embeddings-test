@@ -21,8 +21,8 @@ class HousingChunk extends DoctrineEmbeddingEntityBase
     #[ORM\Column(type: 'text', name: 'description')]
     public string $description = '';
 
-    #[ORM\Column(type: 'integer', name: 'chunk_index')]
-    public int $chunkIndex;
+    #[ORM\Column(type: 'integer', name: 'chunk_number')]
+    public int $chunkNumber;
 
     #[ORM\Column(type: VectorType::VECTOR, length: 768)]
     public ?array $embedding;

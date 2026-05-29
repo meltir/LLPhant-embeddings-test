@@ -17,16 +17,16 @@ class HousingChunkStorage
     ) {
     }
 
-    public function exists(string $url, int $chunkIndex, string $content): bool
+    public function exists(string $url, int $chunkNumber, string $content): bool
     {
         $existing = $this->entityManager->createQueryBuilder()
             ->select('c')
             ->from(HousingChunk::class, 'c')
             ->where('c.url = :url')
-            ->andWhere('c.chunkIndex = :chunkIndex')
+            ->andWhere('c.chunkNumber = :chunkNumber')
             ->andWhere('c.content = :content')
             ->setParameter('url', $url)
-            ->setParameter('chunkIndex', $chunkIndex)
+            ->setParameter('chunkNumber', $chunkNumber)
             ->setParameter('content', $content)
             ->setMaxResults(1)
             ->getQuery()
@@ -35,7 +35,7 @@ class HousingChunkStorage
         return $existing !== null;
     }
 
-    public function persist(HousingDocument $document, string $url, int $chunkIndex): void
+    public function persist(HousingDocument $document, string $url, int $chunkNumber): void
     {
         $chunk = new HousingChunk();
         $chunk->content = $document->content;
@@ -45,7 +45,7 @@ class HousingChunkStorage
         $chunk->description = $document->description;
         $chunk->sourceName = $document->sourceName;
         $chunk->sourceType = 'housing';
-        $chunk->chunkIndex = $chunkIndex;
+        $chunk->chunkNumber = $chunkNumber;
 
         $this->vectorStore->addDocument($chunk);
     }
